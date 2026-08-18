@@ -7,7 +7,7 @@
 <style>
 :root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#111827;background:#f3f4f6}
 *{box-sizing:border-box}body{margin:0}
-.wrap{max-width:1050px;margin:28px auto;padding:0 18px}
+.wrap{max-width:1100px;margin:28px auto;padding:0 18px}
 .header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:16px}
 h1{font-size:25px;margin:0}.sub{color:#6b7280;margin-top:4px}
 .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:16px;box-shadow:0 4px 18px rgba(0,0,0,.04)}
@@ -17,30 +17,33 @@ button.secondary{background:#fff;color:#111827}
 button.green{background:#15803d;border-color:#15803d}
 button.red{background:#dc2626;border-color:#dc2626}
 button.amber{background:#b45309;border-color:#b45309}
-.tabs{display:flex;gap:8px;margin:14px 0}.tabs button.on{background:#2563eb;border-color:#2563eb}
-.hidden{display:none}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #eee;vertical-align:middle}
 th{font-size:11px;color:#6b7280;text-transform:uppercase}
 .badge{display:inline-block;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800}
-.ok{background:#dcfce7;color:#166534}.off{background:#fee2e2;color:#991b1b}.exp{background:#fef3c7;color:#92400e}.wait{background:#dbeafe;color:#1d4ed8}
+.ok{background:#dcfce7;color:#166534}
+.off{background:#fee2e2;color:#991b1b}
+.exp{background:#fef3c7;color:#92400e}
+.wait{background:#dbeafe;color:#1d4ed8}
 .actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{font-size:11px;padding:6px 9px}
 .toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 .modalbg{position:fixed;inset:0;background:#0007;display:none;place-items:center;z-index:10}
 .modal{width:min(460px,calc(100% - 30px));background:#fff;border-radius:14px;padding:20px}
 .grid{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center}
 .footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
-#login{max-width:400px;margin:90px auto}#login input,#login button{width:100%;margin-top:12px}
+#loginPanel{max-width:400px;margin:90px auto}
+#loginPanel input,#loginPanel button{width:100%;margin-top:12px}
 .muted{color:#6b7280;font-size:12px}
 @media(max-width:760px){table{display:block;overflow:auto}.header{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
+
 <div id="loginPanel" class="card hidden">
   <h1>T99 Admin</h1>
   <div class="sub">Nhập mật khẩu quản trị</div>
   <input id="password" type="password" placeholder="Mật khẩu">
-  <button onclick="login()">ĐĂNG NHẬP</button>
+  <button onclick="loginFn()">ĐĂNG NHẬP</button>
   <div id="loginError" style="color:#dc2626;margin-top:10px"></div>
 </div>
 
@@ -48,7 +51,7 @@ th{font-size:11px;color:#6b7280;text-transform:uppercase}
   <div class="header">
     <div>
       <h1>T99 PES 2021</h1>
-      <div class="sub">Quản lý quyền sử dụng</div>
+      <div class="sub">Quản lý người dùng</div>
     </div>
     <div class="actions">
       <button class="secondary" onclick="loadAll()">↻ Làm mới</button>
@@ -56,30 +59,37 @@ th{font-size:11px;color:#6b7280;text-transform:uppercase}
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" style="margin-bottom:14px">
     <div class="toolbar">
       <div><b>EDIT hiện tại:</b> <span id="updateMeta">Đang tải...</span></div>
       <button onclick="syncEdit()">ĐỒNG BỘ EDIT</button>
     </div>
   </div>
 
-  <div class="tabs">
-    <button id="tWaiting" class="on" onclick="tab('waiting')">CHỜ KÍCH HOẠT <span id="waitingCount"></span></button>
-    <button id="tUsers" onclick="tab('users')">NGƯỜI DÙNG <span id="userCount"></span></button>
-  </div>
+  <div class="card">
+    <div class="toolbar">
+      <div>
+        <b>NGƯỜI DÙNG</b>
+        <span id="userCount" class="muted"></span>
+      </div>
+    </div>
 
-  <div id="waitingPanel" class="card">
     <table>
-      <thead><tr><th>Tên người dùng</th><th>Trạng thái</th><th>Online gần nhất</th><th>Thao tác</th></tr></thead>
-      <tbody id="waitingRows"></tbody>
-    </table>
-  </div>
-
-  <div id="usersPanel" class="card hidden">
-    <table>
-      <thead><tr><th>Tên người dùng</th><th>Trạng thái</th><th>Hết hạn</th><th>Online gần nhất</th><th>Thao tác</th></tr></thead>
+      <thead>
+        <tr>
+          <th>Tên người dùng</th>
+          <th>Trạng thái</th>
+          <th>Hết hạn</th>
+          <th>Online gần nhất</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
       <tbody id="userRows"></tbody>
     </table>
+
+    <div class="muted" style="margin-top:10px">
+      Chờ kích hoạt = máy mới · Đang dùng = đang có quyền · Hết hạn = quá hạn · Đã thu hồi = bị khóa
+    </div>
   </div>
 </div>
 
@@ -112,7 +122,9 @@ th{font-size:11px;color:#6b7280;text-transform:uppercase}
 </div>
 
 <script>
-let devices=[],licenses=[],selectedHwid="",selectedKey="";
+let devices=[], licenses=[];
+let selectedHwid="", selectedKey="";
+
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dt=s=>s?new Date(s).toLocaleString("vi-VN"):"-";
 const d=s=>s?new Date(s).toLocaleDateString("vi-VN"):"-";
@@ -120,11 +132,21 @@ const d=s=>s?new Date(s).toLocaleDateString("vi-VN"):"-";
 async function req(path,opt={}){
   opt.credentials="same-origin";
   const r=await fetch(path,opt);
-  let x={};try{x=await r.json()}catch{}
-  if(!r.ok)throw new Error(x.message||`HTTP ${r.status}`);
+  let x={}; try{x=await r.json()}catch{}
+  if(!r.ok) throw new Error(x.message||`HTTP ${r.status}`);
   return x;
 }
-async function session(){try{await req("/api/session");showApp();loadAll()}catch{showLogin()}}
+
+async function session(){
+  try{
+    await req("/api/session");
+    showApp();
+    loadAll();
+  }catch{
+    showLogin();
+  }
+}
+
 function showLogin(){
   document.getElementById("loginPanel").classList.remove("hidden");
   document.getElementById("appPanel").classList.add("hidden");
@@ -133,26 +155,35 @@ function showApp(){
   document.getElementById("loginPanel").classList.add("hidden");
   document.getElementById("appPanel").classList.remove("hidden");
 }
+
 async function loginFn(){
-  document.getElementById("loginError").textContent="";
+  const e=document.getElementById("loginError");
+  e.textContent="";
   try{
-    await req("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:document.getElementById("password").value})});
-    document.getElementById("password").value="";showApp();loadAll();
-  }catch(e){document.getElementById("loginError").textContent=e.message}
+    await req("/api/login",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({password:document.getElementById("password").value})
+    });
+    document.getElementById("password").value="";
+    showApp();
+    loadAll();
+  }catch(err){
+    e.textContent=err.message;
+  }
 }
-window.login=loginFn;
-async function logout(){try{await req("/api/logout",{method:"POST"})}catch{}showLogin()}
-function tab(x){
-  document.getElementById("waitingPanel").classList.toggle("hidden",x!=="waiting");
-  document.getElementById("usersPanel").classList.toggle("hidden",x!=="users");
-  document.getElementById("tWaiting").classList.toggle("on",x==="waiting");
-  document.getElementById("tUsers").classList.toggle("on",x==="users");
+
+async function logout(){
+  try{await req("/api/logout",{method:"POST"})}catch{}
+  showLogin();
 }
-function state(l){
-  if(!l.is_active)return ["Đã thu hồi","off"];
-  if(l.expires_at&&new Date(l.expires_at)<=new Date())return ["Hết hạn","exp"];
+
+function licenseState(l){
+  if(!l.is_active) return ["Đã thu hồi","off"];
+  if(l.expires_at && new Date(l.expires_at)<=new Date()) return ["Hết hạn","exp"];
   return ["Đang dùng","ok"];
 }
+
 async function loadAll(){
   try{
     const [a,b,c]=await Promise.all([
@@ -160,95 +191,216 @@ async function loadAll(){
       req("/api/admin/list-licenses"),
       req("/api/admin/update-status")
     ]);
-    devices=a.devices||[]; licenses=b.licenses||[];
-    renderWaiting();renderUsers();
+    devices=a.devices||[];
+    licenses=b.licenses||[];
+    renderMerged();
     const u=c.update;
-    document.getElementById("updateMeta").textContent=u?`${u.version}`:"Chưa có";
+    document.getElementById("updateMeta").textContent=u?u.version:"Chưa có";
   }catch(e){
-    if(String(e.message).toLowerCase().includes("unauthorized"))showLogin();
+    if(String(e.message).toLowerCase().includes("unauthorized")) showLogin();
     else alert("Lỗi: "+e.message);
   }
 }
-function renderWaiting(){
-  const rows=devices.filter(x=>x.status==="pending");
-  document.getElementById("waitingCount").textContent=`(${rows.length})`;
-  document.getElementById("waitingRows").innerHTML=rows.map(x=>`
-    <tr>
-      <td><b>${esc(x.customer_name||x.machine_name||"Chưa đặt tên")}</b></td>
-      <td><span class="badge wait">Chờ kích hoạt</span></td>
-      <td>${esc(dt(x.last_seen_at))}</td>
-      <td><button class="green" onclick="openActivate('${esc(x.hardware_id)}','${esc(x.customer_name||x.machine_name||"")}')">KÍCH HOẠT</button></td>
-    </tr>`).join("");
-}
-function renderUsers(){
-  document.getElementById("userCount").textContent=`(${licenses.length})`;
-  document.getElementById("userRows").innerHTML=licenses.map(l=>{
-    const [label,cls]=state(l);
-    const action=l.is_active
+
+function renderMerged(){
+  const byHwid=new Map();
+  for(const l of licenses){
+    if(l.hardware_id) byHwid.set(l.hardware_id,{type:"license",license:l});
+  }
+
+  const rows=[];
+
+  // Pending devices not already represented by a license
+  for(const x of devices){
+    if(x.status==="pending" && !byHwid.has(x.hardware_id)){
+      rows.push({
+        type:"pending",
+        hardware_id:x.hardware_id,
+        name:x.customer_name||x.machine_name||"Chưa đặt tên",
+        last_seen:x.last_seen_at
+      });
+    }
+  }
+
+  // Licensed/revoked/expired users
+  for(const l of licenses){
+    rows.push({
+      type:"license",
+      license:l,
+      hardware_id:l.hardware_id||"",
+      name:l.customer_name||l.machine_name||"Chưa đặt tên",
+      last_seen:l.device_last_seen_at||l.last_seen_at
+    });
+  }
+
+  rows.sort((a,b)=>{
+    if(a.type==="pending" && b.type!=="pending") return -1;
+    if(a.type!=="pending" && b.type==="pending") return 1;
+    return String(a.name).localeCompare(String(b.name),"vi");
+  });
+
+  document.getElementById("userCount").textContent=`(${rows.length})`;
+
+  document.getElementById("userRows").innerHTML=rows.map(r=>{
+    if(r.type==="pending"){
+      return `<tr>
+        <td><b>${esc(r.name)}</b></td>
+        <td><span class="badge wait">Chờ kích hoạt</span></td>
+        <td>-</td>
+        <td>${esc(dt(r.last_seen))}</td>
+        <td><div class="actions">
+          <button class="green" onclick="openActivate('${esc(r.hardware_id)}','${esc(r.name)}')">KÍCH HOẠT</button>
+          <button class="red" onclick="deleteUser('${esc(r.hardware_id)}','')">XÓA</button>
+        </div></td>
+      </tr>`;
+    }
+
+    const l=r.license;
+    const [label,cls]=licenseState(l);
+    const main=l.is_active
       ? `<button class="red" onclick="revoke('${esc(l.license_key)}')">THU HỒI</button>`
       : `<button class="green" onclick="reactivate('${esc(l.license_key)}')">KÍCH HOẠT</button>`;
+
     return `<tr>
-      <td><b>${esc(l.customer_name||"Chưa đặt tên")}</b></td>
+      <td><b>${esc(r.name)}</b></td>
       <td><span class="badge ${cls}">${label}</span></td>
       <td>${esc(d(l.expires_at))}</td>
-      <td>${esc(dt(l.device_last_seen_at||l.last_seen_at))}</td>
+      <td>${esc(dt(r.last_seen))}</td>
       <td><div class="actions">
-        ${action}
-        <button onclick="openExpiry('${esc(l.license_key)}','${esc(l.customer_name||"")}','${esc(l.expires_at||"")}')">ĐẶT HẠN</button>
+        ${main}
+        <button onclick="openExpiry('${esc(l.license_key)}','${esc(r.name)}','${esc(l.expires_at||"")}')">ĐẶT HẠN</button>
         <button class="amber" onclick="resetMachine('${esc(l.license_key)}')">RESET MÁY</button>
+        <button class="red" onclick="deleteUser('${esc(l.hardware_id||"")}','${esc(l.license_key)}')">XÓA</button>
       </div></td>
     </tr>`;
   }).join("");
 }
-function openActivate(hwid,name){selectedHwid=hwid;document.getElementById("customer").value=name;document.getElementById("activateModal").style.display="grid"}
-function closeActivate(){document.getElementById("activateModal").style.display="none"}
+
+function openActivate(hwid,name){
+  selectedHwid=hwid;
+  document.getElementById("customer").value=name;
+  document.getElementById("activateModal").style.display="grid";
+}
+function closeActivate(){
+  document.getElementById("activateModal").style.display="none";
+}
 async function activate(){
   try{
-    await req("/api/admin/create-license",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-      hardware_id:selectedHwid,customer_name:document.getElementById("customer").value.trim(),days:Number(days.value||30)
-    })});
-    closeActivate();tab("users");loadAll();
+    await req("/api/admin/create-license",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        hardware_id:selectedHwid,
+        customer_name:document.getElementById("customer").value.trim(),
+        days:Number(document.getElementById("days").value||30)
+      })
+    });
+    closeActivate();
+    loadAll();
   }catch(e){alert("Lỗi: "+e.message)}
 }
+
 function openExpiry(key,name,current){
-  selectedKey=key;document.getElementById("expiryName").textContent=name||"-";
+  selectedKey=key;
+  document.getElementById("expiryName").textContent=name||"-";
   document.getElementById("expiryDate").value=current?new Date(current).toISOString().slice(0,10):"";
   document.getElementById("expiryModal").style.display="grid";
 }
-function closeExpiry(){document.getElementById("expiryModal").style.display="none"}
+function closeExpiry(){
+  document.getElementById("expiryModal").style.display="none";
+}
 async function saveExpiry(){
-  if(!document.getElementById("expiryDate").value)return alert("Chọn ngày hết hạn.");
+  const v=document.getElementById("expiryDate").value;
+  if(!v) return alert("Chọn ngày hết hạn.");
   try{
-    await req("/api/admin/set-expiry",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-      license_key:selectedKey,expires_at:document.getElementById("expiryDate").value+"T23:59:59"
-    })});
-    closeExpiry();loadAll();
+    await req("/api/admin/set-expiry",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        license_key:selectedKey,
+        expires_at:v+"T23:59:59"
+      })
+    });
+    closeExpiry();
+    loadAll();
   }catch(e){alert("Lỗi: "+e.message)}
 }
+
 async function revoke(key){
-  if(!confirm("Thu hồi quyền sử dụng?"))return;
-  try{await req("/api/admin/revoke-license",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({license_key:key})});loadAll()}
-  catch(e){alert("Lỗi: "+e.message)}
+  if(!confirm("Thu hồi quyền sử dụng?")) return;
+  try{
+    await req("/api/admin/revoke-license",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({license_key:key})
+    });
+    loadAll();
+  }catch(e){alert("Lỗi: "+e.message)}
 }
+
 async function reactivate(key){
-  if(!confirm("Kích hoạt lại quyền sử dụng?"))return;
-  try{await req("/api/admin/reactivate-license",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({license_key:key})});loadAll()}
-  catch(e){alert("Lỗi: "+e.message)}
+  if(!confirm("Kích hoạt lại quyền sử dụng?")) return;
+  try{
+    await req("/api/admin/reactivate-license",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({license_key:key})
+    });
+    loadAll();
+  }catch(e){alert("Lỗi: "+e.message)}
 }
+
 async function resetMachine(key){
-  if(!confirm("Reset máy chỉ dùng khi khách đổi máy. Tiếp tục?"))return;
-  try{await req("/api/admin/reset-hwid",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({license_key:key})});loadAll()}
-  catch(e){alert("Lỗi: "+e.message)}
+  if(!confirm("Reset máy chỉ dùng khi khách đổi máy. Tiếp tục?")) return;
+  try{
+    await req("/api/admin/reset-hwid",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({license_key:key})
+    });
+    loadAll();
+  }catch(e){alert("Lỗi: "+e.message)}
 }
+
+async function deleteUser(hwid,key){
+  if(!confirm("Xóa người dùng này khỏi hệ thống?")) return;
+  if(!confirm("Xác nhận lần cuối: thao tác này sẽ xóa cả License và thiết bị.")) return;
+
+  try{
+    await req("/api/admin/delete-user",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        hardware_id:hwid||"",
+        license_key:key||""
+      })
+    });
+    loadAll();
+  }catch(e){alert("Lỗi: "+e.message)}
+}
+
 async function syncEdit(){
   try{
-    const x=await req("/api/admin/sync-update",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({storage_path:"EDIT00000000"})});
-    alert(x.message||"Đã đồng bộ");loadAll();
+    const x=await req("/api/admin/sync-update",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({storage_path:"EDIT00000000"})
+    });
+    alert(x.message||"Đã đồng bộ");
+    loadAll();
   }catch(e){alert("Lỗi: "+e.message)}
 }
-document.getElementById("password").addEventListener("keydown",e=>{if(e.key==="Enter")loginFn()});
+
+document.getElementById("password").addEventListener("keydown",e=>{
+  if(e.key==="Enter") loginFn();
+});
+
 session();
-setInterval(()=>{if(!document.getElementById("appPanel").classList.contains("hidden"))loadAll()},15000);
+setInterval(()=>{
+  if(!document.getElementById("appPanel").classList.contains("hidden")){
+    loadAll();
+  }
+},15000);
 </script>
 </body>
 </html>
