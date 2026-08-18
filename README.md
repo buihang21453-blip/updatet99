@@ -1,3 +1,16 @@
+# T99 v5 — Auto License từ Web
+
+## Flow khách hàng
+1. Khách mở Tool.
+2. HardwareID tự xuất hiện trên Dashboard.
+3. Admin bấm **Cấp Key** trên Web.
+4. Client đang mở tự kiểm tra server mỗi 5 giây.
+5. Client tự nhận License Key, tự lưu vào `%APPDATA%`.
+6. Client tự xác thực License và tải thông tin bản Update.
+7. Khách KHÔNG cần nhập License Key.
+
+Nếu Admin đã cấp License trước đó, lần sau mở Tool Client tự nhận lại ngay.
+
 # T99 v4 — Sửa Unauthorized + đăng nhập web bằng 111111
 
 ## Lỗi đã sửa

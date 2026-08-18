@@ -378,32 +378,37 @@ class App(tk.Tk):
         root = ttk.Frame(self, padding=24)
         root.pack(fill="both", expand=True)
 
-        ttk.Label(root, text="PES 2021 UPDATE", font=("Segoe UI", 21, "bold")).pack(anchor="w")
         ttk.Label(
             root,
-            text="Tự kiểm tra bản quyền → tự tải EDIT mới nhất → Update",
+            text="T99 PES 2021 UPDATE",
+            font=("Segoe UI", 21, "bold")
+        ).pack(anchor="w")
+
+        ttk.Label(
+            root,
+            text="Mở Tool → Admin cấp quyền trên Web → Tool tự nhận License → Update",
             font=("Segoe UI", 10)
         ).pack(anchor="w", pady=(3, 18))
 
         license_box = ttk.LabelFrame(root, text="Bản quyền", padding=12)
         license_box.pack(fill="x")
 
-        row = ttk.Frame(license_box)
-        row.pack(fill="x")
-        ttk.Label(row, text="License Key:", width=12).pack(side="left")
-        self.license_entry = ttk.Entry(row, textvariable=self.license_var)
-        self.license_entry.pack(side="left", fill="x", expand=True)
-
         ttk.Label(
             license_box,
-            text=f"HardwareID: {self.hwid[:16]}…",
-            font=("Consolas", 9)
-        ).pack(anchor="w", pady=(8, 0))
+            text=f"HardwareID: {self.hwid[:18]}…",
+            font=("Consolas", 10)
+        ).pack(anchor="w")
 
         ttk.Label(
             license_box,
             textvariable=self.license_status_var,
-            font=("Segoe UI", 9, "bold")
+            font=("Segoe UI", 10, "bold")
+        ).pack(anchor="w", pady=(6, 0))
+
+        ttk.Label(
+            license_box,
+            text="Không cần nhập License Key. Admin cấp quyền trực tiếp trên Web.",
+            font=("Segoe UI", 9)
         ).pack(anchor="w", pady=(4, 0))
 
         info = ttk.LabelFrame(root, text="Tự động nhận diện", padding=12)
@@ -436,27 +441,76 @@ class App(tk.Tk):
         ttk.Label(parent, textvariable=var).grid(row=row, column=1, sticky="w", pady=4)
 
     def report_device_to_server(self):
-        """Báo HWID đã băm lên dashboard khi mở Tool."""
+        """Báo HWID lên Web ngay khi mở Tool và tự nhận Key nếu đã được cấp."""
         try:
             code, data = api_post("/api/register-device", {
                 "hardware_id": self.hwid,
                 "machine_name": machine_name()
             }, timeout=8)
 
-            # Nếu admin đã cấp key trực tiếp cho HWID, Client tự nhận key.
-            server_key = data.get("license_key") if isinstance(data, dict) else None
-            if data.get("ok") and server_key and not self.license_key:
-                self.license_key = str(server_key).strip().upper()
-                self.license_var.set(self.license_key)
-                self.settings["license_key"] = self.license_key
-                save_settings(self.settings)
+            if isinstance(data, dict) and data.get("ok"):
+                server_key = data.get("license_key")
+                if server_key:
+                    self.apply_server_license(server_key)
+                elif not self.license_key:
+                    self.license_status_var.set("⏳ Đang chờ Admin cấp quyền trên Web")
         except Exception:
-            # Mất mạng không làm Tool crash.
-            pass
+            if not self.license_key:
+                self.license_status_var.set("⚠ Chưa kết nối được Server")
+
+    def apply_server_license(self, server_key):
+        """Nhận License do Admin cấp từ Web và lưu tự động."""
+        key = str(server_key or "").strip().upper()
+        if not key:
+            return False
+
+        changed = key != self.license_key
+        self.license_key = key
+        self.license_var.set(key)
+        self.settings["license_key"] = key
+        save_settings(self.settings)
+
+        if changed:
+            self.license_status_var.set("✓ Đã nhận License từ Admin")
+            self.status_var.set("Đang xác thực License...")
+            self.update_idletasks()
+
+        return True
+
+    def poll_web_license(self):
+        """Trong lúc Tool mở, cứ vài giây hỏi server xem Admin đã cấp Key chưa."""
+        try:
+            code, data = api_post("/api/register-device", {
+                "hardware_id": self.hwid,
+                "machine_name": machine_name()
+            }, timeout=8)
+
+            if isinstance(data, dict) and data.get("ok"):
+                server_key = data.get("license_key")
+
+                if server_key:
+                    had_update = self.update_info is not None
+                    self.apply_server_license(server_key)
+
+                    # Sau khi nhận Key, tự kiểm tra License + phiên bản UPDATE.
+                    if self.game_exe and self.save_dir and not had_update:
+                        self.check_license_and_update()
+                else:
+                    if not self.license_key:
+                        self.license_status_var.set("⏳ Đang chờ Admin cấp quyền trên Web")
+                        self.status_var.set("Đang chờ cấp License...")
+
+        except Exception:
+            if not self.license_key:
+                self.license_status_var.set("⚠ Chưa kết nối được Server")
+
+        # Poll mỗi 5 giây để Admin cấp xong thì Tool nhận gần như ngay lập tức.
+        self.after(5000, self.poll_web_license)
 
     def startup(self):
         self.report_device_to_server()
         self.detect_game_and_save()
+        self.after(5000, self.poll_web_license)
 
         if not self.game_exe:
             self.ask_game()
@@ -474,9 +528,9 @@ class App(tk.Tk):
         if self.license_key:
             self.check_license_and_update()
         else:
-            self.status_var.set("Nhập License Key được cấp rồi bấm UPDATE")
-            self.license_status_var.set("Chưa kích hoạt")
-            self.update_btn.config(state="normal")
+            self.status_var.set("Đang chờ Admin cấp License trên Web...")
+            self.license_status_var.set("⏳ Chưa được cấp quyền")
+            self.update_btn.config(state="disabled")
 
     def detect_game_and_save(self):
         self.game_exe = find_pes_exe()
@@ -582,18 +636,17 @@ class App(tk.Tk):
         if not self.game_exe or not self.save_dir:
             return
 
-        typed = self.license_var.get().strip().upper()
-        if typed != self.license_key:
-            if not self.activate_if_needed():
-                return
+        if not self.license_key:
+            messagebox.showwarning(
+                APP_TITLE,
+                "Máy này chưa được cấp License.\n\n"
+                "Hãy để Tool mở và nhờ Admin cấp quyền trên Web."
+            )
+            return
 
         if not self.update_info:
             if not self.check_license_and_update():
-                # Nếu key chưa bind, thử activate rồi check lại
-                if not self.activate_if_needed():
-                    return
-                if not self.check_license_and_update():
-                    return
+                return
 
         info = self.update_info
 
