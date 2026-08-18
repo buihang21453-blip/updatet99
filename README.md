@@ -1,3 +1,10 @@
+# T99 V8.1 — Realtime License Lock
+
+- Client kiểm tra license định kỳ mỗi 5 giây.
+- Thu hồi trên Web → Client khóa UPDATE gần như ngay lập tức.
+- Khi bấm UPDATE, Client xác thực license lại trước khi tải file.
+- Signed URL khuyến nghị: `T99_SIGNED_URL_TTL_SECONDS=60`.
+
 # T99 V8
 
 Dashboard thao tác rút gọn:
