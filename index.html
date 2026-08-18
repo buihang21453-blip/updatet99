@@ -54,6 +54,20 @@ th{color:#6b7280;font-size:12px;text-transform:uppercase}
 
   <div id="status" class="card"><span class="online">● Server online</span></div>
 
+  <div id="updateManager" class="card hidden" style="margin-top:14px">
+    <div class="toolbar">
+      <div>
+        <b>Quản lý EDIT</b>
+        <div class="muted" id="updateMeta" style="margin-top:5px">Đang kiểm tra...</div>
+      </div>
+      <button onclick="syncEdit()">ĐỒNG BỘ EDIT TỪ SUPABASE</button>
+    </div>
+    <div class="muted">
+      File mặc định: <span class="mono">pes-updates / EDIT00000000</span>
+    </div>
+  </div>
+
+
   <div class="card" style="margin-top:14px">
     <div class="toolbar">
       <div><b>Thiết bị</b> <span id="count" class="muted"></span></div>
@@ -101,6 +115,8 @@ async function checkSession(){
     await req("/api/session");
     showDashboard();
     loadDevices();
+    loadUpdateStatus();
+    loadUpdateStatus();
   }catch{
     showLogin();
   }
@@ -113,6 +129,7 @@ function showLogin(){
 function showDashboard(){
   document.getElementById("loginScreen").classList.add("hidden");
   document.getElementById("dashboard").classList.remove("hidden");
+  const um=document.getElementById("updateManager"); if(um) um.classList.remove("hidden");
 }
 async function login(){
   const password=document.getElementById("password").value;
@@ -190,6 +207,45 @@ async function createLicense(){
     loadDevices();
   }catch(e){alert("Lỗi: "+e.message)}
 }
+
+async function loadUpdateStatus(){
+  try{
+    const data=await req("/api/admin/update-status");
+    const el=document.getElementById("updateMeta");
+    if(!el)return;
+    if(data.update){
+      const u=data.update;
+      const size=u.size_bytes ? (Number(u.size_bytes)/1024/1024).toFixed(2)+" MB" : "-";
+      el.innerHTML=
+        `Phiên bản: <b>${esc(u.version)}</b> · `+
+        `Dung lượng: ${esc(size)} · `+
+        `SHA256: <span class="mono">${esc(String(u.sha256||"").slice(0,16))}…</span>`;
+    }else{
+      el.textContent="Chưa có bản EDIT nào được publish.";
+    }
+  }catch(e){
+    const el=document.getElementById("updateMeta");
+    if(el)el.textContent="Lỗi kiểm tra EDIT: "+e.message;
+  }
+}
+async function syncEdit(){
+  if(!confirm("Đồng bộ file EDIT00000000 hiện có trong Supabase và phát hành cho khách?"))return;
+  const el=document.getElementById("updateMeta");
+  if(el)el.textContent="Đang tải EDIT từ Supabase và tính SHA-256...";
+  try{
+    const data=await req("/api/admin/sync-update",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({storage_path:"EDIT00000000"})
+    });
+    alert(data.message || "Đã đồng bộ.");
+    await loadUpdateStatus();
+  }catch(e){
+    alert("Lỗi: "+e.message);
+    if(el)el.textContent="Đồng bộ thất bại.";
+  }
+}
+
 async function blockDevice(hwid){
   if(!confirm("Chặn thiết bị này?"))return;
   try{

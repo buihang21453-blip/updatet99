@@ -347,7 +347,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(APP_TITLE)
-        self.geometry("650x500")
+        self.geometry("520x270")
         self.resizable(False, False)
 
         self.hwid = get_hardware_id()
@@ -360,7 +360,7 @@ class App(tk.Tk):
         self.update_info = None
 
         self.license_var = tk.StringVar(value=self.license_key)
-        self.status_var = tk.StringVar(value="Đang khởi động...")
+        self.status_var = tk.StringVar(value="Đang kiểm tra Server...")
         self.game_var = tk.StringVar(value="Đang tìm...")
         self.save_var = tk.StringVar(value="Đang tìm...")
         self.license_status_var = tk.StringVar(value="Chưa kiểm tra")
@@ -375,58 +375,32 @@ class App(tk.Tk):
         except Exception:
             pass
 
-        root = ttk.Frame(self, padding=24)
+        root = ttk.Frame(self, padding=28)
         root.pack(fill="both", expand=True)
 
         ttk.Label(
             root,
             text="T99 PES 2021 UPDATE",
-            font=("Segoe UI", 21, "bold")
-        ).pack(anchor="w")
-
-        ttk.Label(
-            root,
-            text="Mở Tool → Admin cấp quyền trên Web → Tool tự nhận License → Update",
-            font=("Segoe UI", 10)
-        ).pack(anchor="w", pady=(3, 18))
-
-        license_box = ttk.LabelFrame(root, text="Bản quyền", padding=12)
-        license_box.pack(fill="x")
-
-        ttk.Label(
-            license_box,
-            text=f"HardwareID: {self.hwid[:18]}…",
-            font=("Consolas", 10)
-        ).pack(anchor="w")
-
-        ttk.Label(
-            license_box,
-            textvariable=self.license_status_var,
-            font=("Segoe UI", 10, "bold")
-        ).pack(anchor="w", pady=(6, 0))
-
-        ttk.Label(
-            license_box,
-            text="Không cần nhập License Key. Admin cấp quyền trực tiếp trên Web.",
-            font=("Segoe UI", 9)
-        ).pack(anchor="w", pady=(4, 0))
-
-        info = ttk.LabelFrame(root, text="Tự động nhận diện", padding=12)
-        info.pack(fill="x", pady=(12, 0))
-
-        self.info_line(info, "Game", self.game_var, 0)
-        self.info_line(info, "Save", self.save_var, 1)
-        self.info_line(info, "Update", self.update_var, 2)
-
-        self.progress = ttk.Progressbar(root, mode="determinate", maximum=100)
-        self.progress.pack(fill="x", pady=(16, 8))
+            font=("Segoe UI", 22, "bold"),
+            anchor="center"
+        ).pack(fill="x", pady=(10, 28))
 
         ttk.Label(
             root,
             textvariable=self.status_var,
-            font=("Segoe UI", 11, "bold"),
-            anchor="center"
-        ).pack(fill="x", pady=(4, 10))
+            font=("Segoe UI", 12, "bold"),
+            anchor="center",
+            justify="center",
+            wraplength=450
+        ).pack(fill="x", pady=(0, 24))
+
+        self.progress = ttk.Progressbar(
+            root,
+            mode="determinate",
+            maximum=100
+        )
+        # Ẩn progress mặc định; khi tải mới pack lên.
+        self.progress.pack_forget()
 
         self.update_btn = ttk.Button(
             root,
@@ -434,7 +408,7 @@ class App(tk.Tk):
             command=self.on_update,
             state="disabled"
         )
-        self.update_btn.pack(ipadx=90, ipady=12)
+        self.update_btn.pack(ipadx=95, ipady=12)
 
     def info_line(self, parent, title, var, row):
         ttk.Label(parent, text=title, width=8).grid(row=row, column=0, sticky="w", pady=4)
@@ -498,7 +472,7 @@ class App(tk.Tk):
                 else:
                     if not self.license_key:
                         self.license_status_var.set("⏳ Đang chờ Admin cấp quyền trên Web")
-                        self.status_var.set("Đang chờ cấp License...")
+                        self.status_var.set("Server chưa có bản EDIT để cập nhật.")
 
         except Exception:
             if not self.license_key:
@@ -528,7 +502,7 @@ class App(tk.Tk):
         if self.license_key:
             self.check_license_and_update()
         else:
-            self.status_var.set("Đang chờ Admin cấp License trên Web...")
+            self.status_var.set("Server chưa có bản EDIT để cập nhật.")
             self.license_status_var.set("⏳ Chưa được cấp quyền")
             self.update_btn.config(state="disabled")
 
@@ -617,10 +591,15 @@ class App(tk.Tk):
         })
 
         if not data.get("ok"):
-            self.license_status_var.set("✗ " + data.get("message", "License không hợp lệ"))
-            self.update_var.set("-")
-            self.status_var.set(data.get("message", "Không thể sử dụng Tool"))
-            self.update_btn.config(state="normal")
+            code_name = data.get("code")
+            if code_name == "NO_UPDATE":
+                self.status_var.set("Server chưa có bản EDIT để cập nhật.")
+                self.update_btn.config(state="disabled")
+                return False
+
+            # License/HWID chưa được cấp hoặc bị khóa: giao diện khách vẫn giữ tối giản.
+            self.status_var.set("Server chưa có bản EDIT để cập nhật.")
+            self.update_btn.config(state="disabled")
             return False
 
         exp = data.get("license", {}).get("expires_at")
@@ -628,7 +607,7 @@ class App(tk.Tk):
 
         self.update_info = data["update"]
         self.update_var.set(f"✓ Phiên bản {self.update_info['version']}")
-        self.status_var.set("Sẵn sàng — bấm UPDATE")
+        self.status_var.set("Server có bản EDIT để cập nhật.")
         self.update_btn.config(state="normal")
         return True
 
@@ -639,8 +618,7 @@ class App(tk.Tk):
         if not self.license_key:
             messagebox.showwarning(
                 APP_TITLE,
-                "Máy này chưa được cấp License.\n\n"
-                "Hãy để Tool mở và nhờ Admin cấp quyền trên Web."
+                "Máy này chưa được Admin cấp quyền sử dụng."
             )
             return
 
@@ -665,6 +643,7 @@ class App(tk.Tk):
         info = self.update_info
         self.update_btn.config(state="disabled")
         self.status_var.set("Đang tải EDIT00000000...")
+        self.progress.pack(fill="x", pady=(0, 14), before=self.update_btn)
         self.progress["value"] = 0
         self.update_idletasks()
 
@@ -708,7 +687,7 @@ class App(tk.Tk):
                 raise RuntimeError("Kiểm tra file sau khi Update thất bại.")
 
             self.progress["value"] = 100
-            self.status_var.set("✓ UPDATE THÀNH CÔNG")
+            self.status_var.set("Cập nhật EDIT thành công.")
 
             msg = f"Update thành công!\n\nPhiên bản: {info['version']}\n\n{target}"
             if backup:
@@ -721,6 +700,10 @@ class App(tk.Tk):
             messagebox.showerror(APP_TITLE, str(e))
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
+            try:
+                self.progress.pack_forget()
+            except Exception:
+                pass
             self.update_btn.config(state="normal")
 
 

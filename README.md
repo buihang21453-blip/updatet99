@@ -1,3 +1,31 @@
+# T99 V6 — Sync EDIT từ Supabase + Client tối giản
+
+## Web Admin
+Dashboard có thêm **ĐỒNG BỘ EDIT TỪ SUPABASE**.
+
+Workflow:
+1. Upload/Replace `EDIT00000000` trong bucket `pes-updates`.
+2. Mở `https://updatet99.vercel.app`.
+3. Bấm **ĐỒNG BỘ EDIT TỪ SUPABASE**.
+4. Server tự:
+   - tải file từ private Storage,
+   - tính SHA-256,
+   - lấy dung lượng,
+   - sinh version,
+   - ghi `pes_updates`,
+   - đặt bản mới thành active.
+5. Client sẽ thấy `Server có bản EDIT để cập nhật.`
+
+Nếu file không đổi SHA-256, server không tạo bản metadata thừa.
+
+## Client V6
+Giao diện chỉ còn:
+- T99 PES 2021 UPDATE
+- Server chưa/có bản EDIT để cập nhật.
+- UPDATE
+
+HWID, License, PES2021.exe, Save đều chạy ngầm.
+
 # T99 v5 — Auto License từ Web
 
 ## Flow khách hàng
