@@ -29,6 +29,7 @@ export default async function handler(req, res) {
       const d = l.hardware_id ? byHwid.get(l.hardware_id) : null;
       return {
         ...l,
+        customer_name: d?.customer_name || l.customer_name || l.machine_name || "",
         device_status: d?.status || null,
         device_first_seen_at: d?.first_seen_at || null,
         device_last_seen_at: d?.last_seen_at || l.last_seen_at || null

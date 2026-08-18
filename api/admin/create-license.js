@@ -28,6 +28,7 @@ export default async function handler(req, res) {
     const supabase = getSupabaseAdmin();
 
     let machineName = null;
+    let deviceCustomerName = null;
     if (hwid) {
       const { data: device, error: deviceError } = await supabase
         .from("device_requests")
@@ -36,14 +37,17 @@ export default async function handler(req, res) {
         .maybeSingle();
 
       if (deviceError) throw deviceError;
-      if (device) machineName = device.machine_name || null;
+      if (device) {
+        machineName = device.machine_name || null;
+        deviceCustomerName = device.customer_name || null;
+      }
     }
 
     const { data, error } = await supabase
       .from("licenses")
       .insert({
         license_key: licenseKey,
-        customer_name,
+        customer_name: String(customer_name || deviceCustomerName || machineName || "").trim(),
         note,
         expires_at: expiresAt,
         is_active: true,
@@ -61,6 +65,7 @@ export default async function handler(req, res) {
         .from("device_requests")
         .upsert({
           hardware_id: hwid,
+          customer_name: String(customer_name || deviceCustomerName || machineName || "").trim() || null,
           machine_name: machineName,
           status: "licensed",
           license_key: licenseKey,

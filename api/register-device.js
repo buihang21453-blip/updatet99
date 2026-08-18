@@ -8,8 +8,8 @@ export default async function handler(req, res) {
   try {
     const hardwareId = String(req.body?.hardware_id || "").trim();
     const machineName = String(req.body?.machine_name || "").trim().slice(0, 100);
+    const customerName = String(req.body?.customer_name || "").trim().slice(0, 120);
 
-    // Client gửi SHA-256 uppercase 64 ký tự.
     if (!/^[A-F0-9]{64}$/.test(hardwareId)) {
       return res.status(400).json({ ok: false, message: "HardwareID không hợp lệ." });
     }
@@ -25,11 +25,14 @@ export default async function handler(req, res) {
 
     if (readError) throw readError;
 
+    let device;
+
     if (!existing) {
       const { data, error } = await supabase
         .from("device_requests")
         .insert({
           hardware_id: hardwareId,
+          customer_name: customerName || null,
           machine_name: machineName || null,
           status: "pending",
           first_seen_at: now,
@@ -39,32 +42,46 @@ export default async function handler(req, res) {
         .single();
 
       if (error) throw error;
+      device = data;
+    } else {
+      const patch = {
+        customer_name: customerName || existing.customer_name || null,
+        machine_name: machineName || existing.machine_name || null,
+        last_seen_at: now
+      };
 
-      return res.status(200).json({
-        ok: true,
-        status: data.status,
-        license_key: data.license_key || null
-      });
+      const { data, error } = await supabase
+        .from("device_requests")
+        .update(patch)
+        .eq("id", existing.id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      device = data;
     }
 
-    const patch = {
-      machine_name: machineName || existing.machine_name || null,
-      last_seen_at: now
-    };
+    // Nếu máy đã có License từ trước, đồng bộ tên người dùng mới vào License.
+    // Nhờ vậy trường hợp License cũ đang mang tên máy sẽ tự đổi thành tên người dùng.
+    if (customerName) {
+      let q = supabase
+        .from("licenses")
+        .update({
+          customer_name: customerName,
+          machine_name: machineName || null,
+          last_seen_at: now
+        })
+        .eq("hardware_id", hardwareId);
 
-    const { data, error } = await supabase
-      .from("device_requests")
-      .update(patch)
-      .eq("id", existing.id)
-      .select()
-      .single();
-
-    if (error) throw error;
+      const { error: syncError } = await q;
+      if (syncError) throw syncError;
+    }
 
     return res.status(200).json({
       ok: true,
-      status: data.status,
-      license_key: data.license_key || null
+      status: device.status,
+      customer_name: device.customer_name || customerName || null,
+      license_key: device.license_key || null
     });
   } catch (err) {
     console.error(err);

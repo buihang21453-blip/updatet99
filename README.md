@@ -1,25 +1,3 @@
-# T99 V8.3 — Name First
-
-Lần đầu Client mở:
-1. Bắt buộc nhập Tên người dùng.
-2. Tên + HWID + tên máy gửi lên server.
-3. Web Admin hiển thị Tên người dùng ở tab CHỜ KÍCH HOẠT.
-4. Admin dựa vào tên để Kích hoạt / Đặt hạn / Thu hồi.
-
-Nếu đã dùng database cũ, chạy trong Supabase SQL Editor:
-
-```sql
-alter table public.device_requests
-add column if not exists customer_name text;
-```
-
-# T99 V8.1 — Realtime License Lock
-
-- Client kiểm tra license định kỳ mỗi 5 giây.
-- Thu hồi trên Web → Client khóa UPDATE gần như ngay lập tức.
-- Khi bấm UPDATE, Client xác thực license lại trước khi tải file.
-- Signed URL khuyến nghị: `T99_SIGNED_URL_TTL_SECONDS=60`.
-
 # T99 V8
 
 Dashboard thao tác rút gọn:
