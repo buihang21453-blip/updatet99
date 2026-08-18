@@ -1,0 +1,8 @@
+# T99 - Vercel Environment Variables
+# Copy từng biến này vào Vercel > Project > Settings > Environment Variables
+
+T99_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+T99_SUPABASE_SECRET_KEY=sb_secret_YOUR_SECRET_KEY
+T99_SUPABASE_BUCKET=pes-updates
+T99_SIGNED_URL_TTL_SECONDS=300
+T99_ADMIN_SECRET=CHANGE_THIS_TO_A_LONG_RANDOM_SECRET

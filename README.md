@@ -1,0 +1,108 @@
+# QUAN TRỌNG
+
+File ZIP này đã được đóng gói **không có thư mục bọc ngoài**.
+Khi giải nén hoặc upload lên GitHub, các file như `package.json`, `vercel.json`, `api/`, `lib/`, `T99.evn` phải nằm ngay ở root repository.
+
+> `T99.evn` chỉ là file mẫu để bạn copy biến vào Vercel. Không commit secret thật lên GitHub.
+
+# PES 2021 Update + License + HardwareID
+
+## Kiến trúc
+
+Máy khách chỉ cần Tool.
+
+Tool:
+1. tự tìm PES2021.exe;
+2. tự tìm Save;
+3. tạo HardwareID SHA-256 từ UUID/BIOS/Mainboard/MachineGuid;
+4. kích hoạt License Key ở lần đầu;
+5. License được bind với HardwareID;
+6. server kiểm tra active + expiry + HWID;
+7. nếu hợp lệ server mới cấp Signed URL tạm thời;
+8. Tool tải EDIT00000000;
+9. kiểm tra SHA-256;
+10. backup EDIT cũ;
+11. update file mới.
+
+## Bước 1 — Supabase
+
+### Database
+Mở SQL Editor và chạy `supabase.sql`.
+
+### Storage
+Tạo bucket:
+
+`pes-updates`
+
+Để **Private**.
+
+Upload:
+
+`EDIT00000000`
+
+## Bước 2 — Vercel Environment Variables
+
+Trong Project > Settings > Environment Variables:
+
+```text
+T99_SUPABASE_URL=https://xxxxx.supabase.co
+T99_SUPABASE_SECRET_KEY=sb_secret_xxxxxxxxx
+T99_SUPABASE_BUCKET=pes-updates
+T99_SIGNED_URL_TTL_SECONDS=300
+T99_ADMIN_SECRET=TU_TAO_MOT_CHUOI_BI_MAT_RAT_DAI
+```
+
+Sau khi đổi Environment Variables phải redeploy.
+
+## Bước 3 — GitHub / Vercel
+
+Upload toàn bộ nội dung ZIP này vào root repository, KHÔNG bọc thêm thư mục ngoài.
+
+Import repo đó vào Vercel và Deploy.
+
+## Bước 4 — Client
+
+Mở `PES2021_Update_Client.py`.
+
+Sửa:
+
+```python
+SERVER_URL = "https://YOUR-PROJECT.vercel.app"
+```
+
+thành domain Vercel thật.
+
+Sau đó chạy file `.py` để test.
+
+## Cơ chế License
+
+### Key mới
+Admin tạo key với thời hạn, ví dụ 30 ngày.
+
+### Lần đầu khách dùng
+Khách nhập Key.
+Server bind Key với HardwareID của máy đó.
+
+### Lần sau
+Tool nhớ Key trong `%APPDATA%\PES2021_Update_Tool\client.json`.
+
+### Khách copy Key sang máy khác
+Server trả `HWID_MISMATCH`.
+
+### Hết hạn
+Server trả `EXPIRED`.
+
+### Thu hồi
+`is_active=false`, Tool không tải được EDIT nữa.
+
+### Đổi máy
+Admin dùng reset-hwid, sau đó khách kích hoạt lại trên máy mới.
+
+## Lưu ý bảo mật
+
+- Không đưa `T99_SUPABASE_SECRET_KEY` vào Client.
+- Không đưa `T99_ADMIN_SECRET` vào Client.
+- Bucket để Private.
+- Signed URL chỉ được server cấp sau khi License hợp lệ.
+- Client kiểm tra SHA-256 trước và sau khi chép.
+- Đây là cơ chế licensing thực dụng; không có DRM client-side nào tuyệt đối không thể bị reverse-engineer.
