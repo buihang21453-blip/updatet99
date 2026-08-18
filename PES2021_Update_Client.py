@@ -18,9 +18,9 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 # SAU KHI DEPLOY VERCEL:
-SERVER_URL = "https://YOUR-PROJECT.vercel.app"
+SERVER_URL = "https://updatet99.vercel.app"
 
-APP_TITLE = "PES 2021 Update"
+APP_TITLE = "T99 PES 2021 Update"
 PES_EXE = "PES2021.exe"
 EDIT_NAME = "EDIT00000000"
 APP_ID = "1259970"

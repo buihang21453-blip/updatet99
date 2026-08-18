@@ -1,3 +1,19 @@
+# T99 v2 — Cách cấp License nhanh
+
+1. Deploy ZIP này lên GitHub/Vercel.
+2. Điền 5 Environment Variables `T99_...`.
+3. Chạy `T99_License_Admin.py` trên máy của bạn.
+4. Nhập `T99_ADMIN_SECRET`.
+5. Nhập tên khách + số ngày → bấm **TẠO LICENSE**.
+6. Gửi Key vừa tạo cho khách.
+7. Khách nhập Key vào `T99_PES2021_Update_Client_v2.py` ở lần đầu.
+8. Key tự bind vào HardwareID của máy khách.
+
+Quản lý:
+- **Gia hạn**: nhập Key + số ngày.
+- **Thu hồi**: Key bị khóa ngay lần kiểm tra tiếp theo.
+- **Reset HWID**: dùng khi khách đổi máy.
+
 # QUAN TRỌNG
 
 File ZIP này đã được đóng gói **không có thư mục bọc ngoài**.
