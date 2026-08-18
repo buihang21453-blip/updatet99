@@ -33,13 +33,14 @@ th{font-size:11px;color:#6b7280;text-transform:uppercase}
 .footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 #loginPanel{max-width:400px;margin:90px auto}
 #loginPanel input,#loginPanel button{width:100%;margin-top:12px}
+.hidden{display:none!important}
 .muted{color:#6b7280;font-size:12px}
 @media(max-width:760px){table{display:block;overflow:auto}.header{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
 
-<div id="loginPanel" class="card hidden">
+<div id="loginPanel" class="card hidden" aria-hidden="true">
   <h1>T99 Admin</h1>
   <div class="sub">Nhập mật khẩu quản trị</div>
   <input id="password" type="password" placeholder="Mật khẩu">
@@ -47,7 +48,7 @@ th{font-size:11px;color:#6b7280;text-transform:uppercase}
   <div id="loginError" style="color:#dc2626;margin-top:10px"></div>
 </div>
 
-<div id="appPanel" class="wrap hidden">
+<div id="appPanel" class="wrap hidden" aria-hidden="true">
   <div class="header">
     <div>
       <h1>T99 PES 2021</h1>
@@ -148,12 +149,20 @@ async function session(){
 }
 
 function showLogin(){
-  document.getElementById("loginPanel").classList.remove("hidden");
-  document.getElementById("appPanel").classList.add("hidden");
+  const loginPanel=document.getElementById("loginPanel");
+  const appPanel=document.getElementById("appPanel");
+  loginPanel.classList.remove("hidden");
+  appPanel.classList.add("hidden");
+  loginPanel.setAttribute("aria-hidden","false");
+  appPanel.setAttribute("aria-hidden","true");
 }
 function showApp(){
-  document.getElementById("loginPanel").classList.add("hidden");
-  document.getElementById("appPanel").classList.remove("hidden");
+  const loginPanel=document.getElementById("loginPanel");
+  const appPanel=document.getElementById("appPanel");
+  loginPanel.classList.add("hidden");
+  appPanel.classList.remove("hidden");
+  loginPanel.setAttribute("aria-hidden","true");
+  appPanel.setAttribute("aria-hidden","false");
 }
 
 async function loginFn(){
