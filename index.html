@@ -107,7 +107,7 @@ th{color:#6b7280;font-size:11px;text-transform:uppercase;white-space:nowrap}
     </div>
     <table>
       <thead><tr>
-        <th>Trạng thái</th><th>Tên máy</th><th>HardwareID</th><th>Lần đầu</th><th>Online gần nhất</th><th>Thao tác</th>
+        <th>Trạng thái</th><th>Tên người dùng</th><th>Tên người dùng</th><th>Tên máy</th><th>HardwareID</th><th>Lần đầu</th><th>Online gần nhất</th><th>Thao tác</th>
       </tr></thead>
       <tbody id="deviceRows"></tbody>
     </table>
@@ -258,12 +258,13 @@ function renderDevices(){
   document.getElementById("deviceCount").textContent=`(${pending.length})`;
   document.getElementById("deviceRows").innerHTML=pending.map(d=>`<tr>
     <td><span class="badge pending">Chờ cấp</span></td>
+    <td><b>${esc(d.customer_name||"-")}</b></td>
     <td>${esc(d.machine_name||"-")}</td>
     <td class="mono" title="${esc(d.hardware_id)}">${esc((d.hardware_id||"").slice(0,18))}…</td>
     <td>${esc(datefmt(d.first_seen_at))}</td>
     <td>${esc(datefmt(d.last_seen_at))}</td>
     <td><div class="actions">
-      <button onclick="openCreate('${esc(d.hardware_id)}','${esc(d.machine_name||"")}')">Kích hoạt</button>
+      <button onclick="openCreate('${esc(d.hardware_id)}','${esc(d.customer_name||d.machine_name||"")}')">Kích hoạt</button>
       <button class="danger" onclick="blockDevice('${esc(d.hardware_id)}')">Chặn</button>
     </div></td>
   </tr>`).join("");
