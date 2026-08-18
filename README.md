@@ -1,3 +1,28 @@
+# T99 v4 — Sửa Unauthorized + đăng nhập web bằng 111111
+
+## Lỗi đã sửa
+Bản trước có lỗi biến môi trường bị đổi thành `T99_T99_...`.
+v4 dùng đúng:
+- `T99_SUPABASE_URL`
+- `T99_SUPABASE_SECRET_KEY`
+- `T99_SUPABASE_BUCKET`
+- `T99_SIGNED_URL_TTL_SECONDS`
+- `T99_ADMIN_SECRET`
+
+## Đăng nhập Dashboard
+Thêm biến Vercel:
+`T99_WEB_PASSWORD=111111`
+
+Mở `https://updatet99.vercel.app`, chỉ nhập `111111`.
+
+Sau khi đăng nhập, server đặt **HttpOnly Secure Cookie** có thời hạn 30 ngày.
+Cùng trình duyệt đó sẽ tự đăng nhập lại cho tới khi:
+- hết 30 ngày,
+- bấm Đăng xuất,
+- xóa cookie/dữ liệu trang.
+
+`T99_ADMIN_SECRET` vẫn phải là chuỗi mạnh và chỉ nằm trong Vercel.
+
 # T99 v3 — Web HWID + Cấp License trực tiếp
 
 ## Flow mới

@@ -40,8 +40,8 @@ export default async function handler(req, res) {
       });
     }
 
-    const bucket = process.env.T99_T99_SUPABASE_BUCKET || "pes-updates";
-    const ttl = Number(process.env.T99_T99_SIGNED_URL_TTL_SECONDS || 300);
+    const bucket = process.env.T99_SUPABASE_BUCKET || "pes-updates";
+    const ttl = Number(process.env.T99_SIGNED_URL_TTL_SECONDS || 300);
 
     const { data: signed, error: signedError } = await supabase.storage
       .from(bucket)
