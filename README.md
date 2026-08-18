@@ -1,3 +1,21 @@
+# T99 v3 — Web HWID + Cấp License trực tiếp
+
+## Flow mới
+
+1. Khách mở Client v3.
+2. Client gửi **HardwareID SHA-256** và tên máy tới `/api/register-device`.
+3. Admin mở `https://updatet99.vercel.app`.
+4. Nhập `T99_ADMIN_SECRET`.
+5. Danh sách máy khách xuất hiện tự động.
+6. Bấm **Cấp Key** ngay trên dòng của khách.
+7. Chọn số ngày và tạo License.
+8. License được bind trực tiếp với HardwareID đã chọn.
+9. Client v3 khi mở lại sẽ tự nhận Key từ server nếu admin đã cấp key cho HardwareID đó.
+
+## Bắt buộc khi nâng từ v2
+
+Chạy lại `supabase.sql` trong Supabase SQL Editor để tạo bảng `device_requests`.
+
 # T99 v2 — Cách cấp License nhanh
 
 1. Deploy ZIP này lên GitHub/Vercel.

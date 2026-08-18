@@ -435,7 +435,27 @@ class App(tk.Tk):
         ttk.Label(parent, text=title, width=8).grid(row=row, column=0, sticky="w", pady=4)
         ttk.Label(parent, textvariable=var).grid(row=row, column=1, sticky="w", pady=4)
 
+    def report_device_to_server(self):
+        """Báo HWID đã băm lên dashboard khi mở Tool."""
+        try:
+            code, data = api_post("/api/register-device", {
+                "hardware_id": self.hwid,
+                "machine_name": machine_name()
+            }, timeout=8)
+
+            # Nếu admin đã cấp key trực tiếp cho HWID, Client tự nhận key.
+            server_key = data.get("license_key") if isinstance(data, dict) else None
+            if data.get("ok") and server_key and not self.license_key:
+                self.license_key = str(server_key).strip().upper()
+                self.license_var.set(self.license_key)
+                self.settings["license_key"] = self.license_key
+                save_settings(self.settings)
+        except Exception:
+            # Mất mạng không làm Tool crash.
+            pass
+
     def startup(self):
+        self.report_device_to_server()
         self.detect_game_and_save()
 
         if not self.game_exe:

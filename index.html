@@ -1,24 +1,183 @@
 <!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>T99 PES Update Server</title>
-  <style>
-    body{font-family:Arial,sans-serif;background:#0f172a;color:#e2e8f0;display:grid;place-items:center;min-height:100vh;margin:0}
-    .card{background:#111827;border:1px solid #334155;border-radius:18px;padding:34px 38px;max-width:620px;width:calc(100% - 48px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
-    h1{margin:0 0 8px;font-size:28px}
-    .ok{color:#4ade80;font-weight:700}
-    p{line-height:1.6;color:#cbd5e1}
-    code{background:#0b1220;padding:3px 7px;border-radius:6px}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>T99 License Dashboard</title>
+<style>
+:root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#111827;background:#f3f4f6}
+*{box-sizing:border-box} body{margin:0}
+.wrap{max-width:1180px;margin:28px auto;padding:0 18px}
+.header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+h1{font-size:26px;margin:0}.sub{color:#6b7280;margin-top:5px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:16px;box-shadow:0 4px 18px rgba(0,0,0,.04)}
+.login{display:flex;gap:8px}.login input{min-width:320px}
+input,select,button{font:inherit;border-radius:8px;border:1px solid #d1d5db;padding:9px 11px}
+button{cursor:pointer;background:#111827;color:white;border-color:#111827;font-weight:600}
+button.secondary{background:#fff;color:#111827} button.danger{background:#b91c1c;border-color:#b91c1c}
+.toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #eee;vertical-align:middle}
+th{color:#6b7280;font-size:12px;text-transform:uppercase}
+.mono{font-family:Consolas,monospace;font-size:12px}
+.badge{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.pending{background:#fef3c7;color:#92400e}.licensed{background:#dcfce7;color:#166534}.blocked{background:#fee2e2;color:#991b1b}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{padding:6px 9px;font-size:12px}
+.hidden{display:none}.muted{color:#6b7280}.online{color:#15803d;font-weight:700}
+.modalbg{position:fixed;inset:0;background:rgba(0,0,0,.42);display:none;place-items:center}
+.modal{width:min(520px,calc(100% - 30px));background:#fff;border-radius:14px;padding:20px}
+.grid{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center}.modal h2{margin-top:0}
+.footer-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+@media(max-width:800px){.header{align-items:flex-start;flex-direction:column}.login{width:100%;flex-wrap:wrap}.login input{min-width:0;flex:1}table{display:block;overflow:auto}}
+</style>
 </head>
 <body>
-  <div class="card">
-    <h1>T99 PES 2021 Update Server</h1>
-    <p class="ok">● Server frontend online</p>
-    <p>API dùng cho Tool PES 2021 Update + License + HardwareID.</p>
-    <p>Client endpoint: <code>/api/activate</code> và <code>/api/check-update</code></p>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h1>T99 License Dashboard</h1>
+      <div class="sub">Máy khách mở Tool sẽ tự xuất hiện ở đây.</div>
+    </div>
+    <div class="login">
+      <input id="secret" type="password" placeholder="T99_ADMIN_SECRET">
+      <button onclick="login()">Đăng nhập</button>
+      <button class="secondary" onclick="logout()">Thoát</button>
+    </div>
   </div>
+
+  <div id="status" class="card">Nhập T99_ADMIN_SECRET để xem danh sách thiết bị.</div>
+
+  <div id="panel" class="card hidden" style="margin-top:14px">
+    <div class="toolbar">
+      <div><b>Thiết bị</b> <span id="count" class="muted"></span></div>
+      <button class="secondary" onclick="loadDevices()">↻ Làm mới</button>
+    </div>
+    <table>
+      <thead><tr>
+        <th>Trạng thái</th><th>Tên máy</th><th>HardwareID</th><th>Lần đầu</th><th>Online gần nhất</th><th>License</th><th>Thao tác</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="modalbg" class="modalbg">
+  <div class="modal">
+    <h2>Cấp License</h2>
+    <div class="grid">
+      <label>Tên khách</label><input id="customer" placeholder="Ví dụ: Nguyễn Văn A">
+      <label>Số ngày</label><input id="days" type="number" value="30" min="1">
+      <label>Ghi chú</label><input id="note" placeholder="Ví dụ: Gói 1 tháng">
+      <label>HardwareID</label><div id="selectedHwid" class="mono"></div>
+    </div>
+    <div class="footer-actions">
+      <button class="secondary" onclick="closeModal()">Hủy</button>
+      <button onclick="createLicense()">CẤP KEY</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let ADMIN_SECRET = sessionStorage.getItem("t99_admin_secret") || "";
+let selectedHWID = "";
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const datefmt = s => s ? new Date(s).toLocaleString("vi-VN") : "-";
+
+async function api(path, options={}) {
+  options.headers = Object.assign({}, options.headers || {}, {"x-admin-secret": ADMIN_SECRET});
+  const r = await fetch(path, options);
+  let data={}; try{ data=await r.json(); }catch{}
+  if(!r.ok) throw new Error(data.message || `HTTP ${r.status}`);
+  return data;
+}
+function login(){
+  ADMIN_SECRET=document.getElementById("secret").value.trim();
+  if(!ADMIN_SECRET) return;
+  sessionStorage.setItem("t99_admin_secret",ADMIN_SECRET);
+  loadDevices();
+}
+function logout(){
+  ADMIN_SECRET="";
+  sessionStorage.removeItem("t99_admin_secret");
+  document.getElementById("panel").classList.add("hidden");
+  document.getElementById("status").textContent="Đã đăng xuất.";
+}
+async function loadDevices(){
+  if(!ADMIN_SECRET){document.getElementById("status").textContent="Nhập T99_ADMIN_SECRET.";return;}
+  document.getElementById("status").textContent="Đang tải danh sách...";
+  try{
+    const data=await api("/api/admin/list-devices");
+    const devices=data.devices||[];
+    document.getElementById("panel").classList.remove("hidden");
+    document.getElementById("status").innerHTML='<span class="online">● Server online</span> — Đã đăng nhập Admin.';
+    document.getElementById("count").textContent=`(${devices.length})`;
+    document.getElementById("rows").innerHTML=devices.map(d=>{
+      const status=d.status||"pending";
+      const act=status==="pending"
+        ? `<button onclick="openCreate('${esc(d.hardware_id)}','${esc(d.machine_name||"")}')">Cấp Key</button><button class="danger" onclick="blockDevice('${esc(d.hardware_id)}')">Chặn</button>`
+        : status==="licensed"
+        ? `<button class="secondary" onclick="copyText('${esc(d.license_key||"")}')">Copy Key</button>`
+        : `<span class="muted">Đã chặn</span>`;
+      return `<tr>
+        <td><span class="badge ${esc(status)}">${esc(status)}</span></td>
+        <td>${esc(d.machine_name||"-")}</td>
+        <td class="mono" title="${esc(d.hardware_id)}">${esc((d.hardware_id||"").slice(0,16))}…</td>
+        <td>${esc(datefmt(d.first_seen_at))}</td>
+        <td>${esc(datefmt(d.last_seen_at))}</td>
+        <td class="mono">${esc(d.license_key||"-")}</td>
+        <td><div class="actions">${act}</div></td>
+      </tr>`;
+    }).join("");
+  }catch(e){
+    document.getElementById("status").textContent="Lỗi: "+e.message;
+    document.getElementById("panel").classList.add("hidden");
+  }
+}
+function openCreate(hwid,name){
+  selectedHWID=hwid;
+  document.getElementById("selectedHwid").textContent=hwid;
+  document.getElementById("customer").value=name||"";
+  document.getElementById("modalbg").style.display="grid";
+}
+function closeModal(){document.getElementById("modalbg").style.display="none";}
+async function createLicense(){
+  try{
+    const data=await api("/api/admin/create-license",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        hardware_id:selectedHWID,
+        customer_name:document.getElementById("customer").value.trim(),
+        days:Number(document.getElementById("days").value||30),
+        note:document.getElementById("note").value.trim()
+      })
+    });
+    await navigator.clipboard.writeText(data.license_key).catch(()=>{});
+    alert("Đã cấp Key và copy vào Clipboard:\\n\\n"+data.license_key);
+    closeModal();
+    loadDevices();
+  }catch(e){alert("Lỗi: "+e.message);}
+}
+async function blockDevice(hwid){
+  if(!confirm("Chặn thiết bị này?"))return;
+  try{
+    await api("/api/admin/block-device",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({hardware_id:hwid})
+    });
+    loadDevices();
+  }catch(e){alert("Lỗi: "+e.message);}
+}
+function copyText(t){
+  if(!t)return;
+  navigator.clipboard.writeText(t).then(()=>alert("Đã copy Key."));
+}
+if(ADMIN_SECRET){
+  document.getElementById("secret").value=ADMIN_SECRET;
+  loadDevices();
+}
+setInterval(()=>{if(ADMIN_SECRET)loadDevices()},15000);
+</script>
 </body>
 </html>

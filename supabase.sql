@@ -43,3 +43,21 @@ alter table public.licenses enable row level security;
 alter table public.pes_updates enable row level security;
 
 -- Không tạo policy public. Backend sử dụng SUPABASE_SECRET_KEY.
+
+
+-- Thiết bị mở Tool nhưng chưa/đã được cấp License.
+create table if not exists public.device_requests (
+  id uuid primary key default gen_random_uuid(),
+  hardware_id text not null unique,
+  machine_name text,
+  status text not null default 'pending'
+    check (status in ('pending', 'licensed', 'blocked')),
+  license_key text,
+  first_seen_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now()
+);
+
+create index if not exists device_requests_status_last_seen_idx
+  on public.device_requests(status, last_seen_at desc);
+
+alter table public.device_requests enable row level security;
