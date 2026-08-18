@@ -113,11 +113,25 @@ th{font-size:11px;color:#6b7280;text-transform:uppercase}
     <h2 style="margin-top:0">Đặt hạn</h2>
     <div class="grid">
       <label>Tên</label><b id="expiryName"></b>
-      <label>Hết hạn</label><input id="expiryDate" type="date">
     </div>
+
+    <div style="margin-top:16px">
+      <div class="muted" style="margin-bottom:8px">Chọn nhanh</div>
+      <div class="actions">
+        <button class="green" onclick="setQuickExpiry(3)">3 NGÀY</button>
+        <button class="green" onclick="setQuickExpiry(30)">30 NGÀY</button>
+        <button onclick="setPermanent()">VĨNH VIỄN</button>
+      </div>
+    </div>
+
+    <div style="margin-top:18px">
+      <div class="muted" style="margin-bottom:8px">Hoặc chọn ngày</div>
+      <input id="expiryDate" type="date" style="width:100%">
+    </div>
+
     <div class="footer">
       <button class="secondary" onclick="closeExpiry()">Hủy</button>
-      <button onclick="saveExpiry()">LƯU</button>
+      <button onclick="saveExpiry()">LƯU NGÀY ĐÃ CHỌN</button>
     </div>
   </div>
 </div>
@@ -273,7 +287,7 @@ function renderMerged(){
     return `<tr>
       <td><b>${esc(r.name)}</b></td>
       <td><span class="badge ${cls}">${label}</span></td>
-      <td>${esc(d(l.expires_at))}</td>
+      <td>${l.expires_at?esc(d(l.expires_at)):"Vĩnh viễn"}</td>
       <td>${esc(dt(r.last_seen))}</td>
       <td><div class="actions">
         ${main}
@@ -318,21 +332,51 @@ function openExpiry(key,name,current){
 function closeExpiry(){
   document.getElementById("expiryModal").style.display="none";
 }
-async function saveExpiry(){
-  const v=document.getElementById("expiryDate").value;
-  if(!v) return alert("Chọn ngày hết hạn.");
+
+async function applyExpiryPayload(payload){
   try{
     await req("/api/admin/set-expiry",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({
-        license_key:selectedKey,
-        expires_at:v+"T23:59:59"
-      })
+      body:JSON.stringify({license_key:selectedKey,...payload})
     });
     closeExpiry();
     loadAll();
-  }catch(e){alert("Lỗi: "+e.message)}
+  }catch(e){
+    alert("Lỗi: "+e.message);
+  }
+}
+
+async function setQuickExpiry(days){
+  const end=new Date();
+  end.setDate(end.getDate()+Number(days));
+  end.setHours(23,59,59,999);
+
+  if(!confirm(`Đặt thời hạn ${days} ngày cho người dùng này?`)) return;
+
+  await applyExpiryPayload({
+    permanent:false,
+    expires_at:end.toISOString()
+  });
+}
+
+async function setPermanent(){
+  if(!confirm("Đặt quyền sử dụng VĨNH VIỄN cho người dùng này?")) return;
+
+  await applyExpiryPayload({
+    permanent:true,
+    expires_at:null
+  });
+}
+
+async function saveExpiry(){
+  const v=document.getElementById("expiryDate").value;
+  if(!v) return alert("Chọn ngày hết hạn.");
+
+  await applyExpiryPayload({
+    permanent:false,
+    expires_at:v+"T23:59:59"
+  });
 }
 
 async function revoke(key){
