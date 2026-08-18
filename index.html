@@ -36,7 +36,7 @@ th{font-size:11px;color:#6b7280;text-transform:uppercase}
 </style>
 </head>
 <body>
-<div id="login" class="card hidden">
+<div id="loginPanel" class="card hidden">
   <h1>T99 Admin</h1>
   <div class="sub">Nhập mật khẩu quản trị</div>
   <input id="password" type="password" placeholder="Mật khẩu">
@@ -44,7 +44,7 @@ th{font-size:11px;color:#6b7280;text-transform:uppercase}
   <div id="loginError" style="color:#dc2626;margin-top:10px"></div>
 </div>
 
-<div id="app" class="wrap hidden">
+<div id="appPanel" class="wrap hidden">
   <div class="header">
     <div>
       <h1>T99 PES 2021</h1>
@@ -125,22 +125,28 @@ async function req(path,opt={}){
   return x;
 }
 async function session(){try{await req("/api/session");showApp();loadAll()}catch{showLogin()}}
-function showLogin(){login.classList.remove("hidden");app.classList.add("hidden")}
-function showApp(){login.classList.add("hidden");app.classList.remove("hidden")}
+function showLogin(){
+  document.getElementById("loginPanel").classList.remove("hidden");
+  document.getElementById("appPanel").classList.add("hidden");
+}
+function showApp(){
+  document.getElementById("loginPanel").classList.add("hidden");
+  document.getElementById("appPanel").classList.remove("hidden");
+}
 async function loginFn(){
-  loginError.textContent="";
+  document.getElementById("loginError").textContent="";
   try{
-    await req("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:password.value})});
-    password.value="";showApp();loadAll();
-  }catch(e){loginError.textContent=e.message}
+    await req("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:document.getElementById("password").value})});
+    document.getElementById("password").value="";showApp();loadAll();
+  }catch(e){document.getElementById("loginError").textContent=e.message}
 }
 window.login=loginFn;
 async function logout(){try{await req("/api/logout",{method:"POST"})}catch{}showLogin()}
 function tab(x){
-  waitingPanel.classList.toggle("hidden",x!=="waiting");
-  usersPanel.classList.toggle("hidden",x!=="users");
-  tWaiting.classList.toggle("on",x==="waiting");
-  tUsers.classList.toggle("on",x==="users");
+  document.getElementById("waitingPanel").classList.toggle("hidden",x!=="waiting");
+  document.getElementById("usersPanel").classList.toggle("hidden",x!=="users");
+  document.getElementById("tWaiting").classList.toggle("on",x==="waiting");
+  document.getElementById("tUsers").classList.toggle("on",x==="users");
 }
 function state(l){
   if(!l.is_active)return ["Đã thu hồi","off"];
@@ -157,7 +163,7 @@ async function loadAll(){
     devices=a.devices||[]; licenses=b.licenses||[];
     renderWaiting();renderUsers();
     const u=c.update;
-    updateMeta.textContent=u?`${u.version}`:"Chưa có";
+    document.getElementById("updateMeta").textContent=u?`${u.version}`:"Chưa có";
   }catch(e){
     if(String(e.message).toLowerCase().includes("unauthorized"))showLogin();
     else alert("Lỗi: "+e.message);
@@ -165,8 +171,8 @@ async function loadAll(){
 }
 function renderWaiting(){
   const rows=devices.filter(x=>x.status==="pending");
-  waitingCount.textContent=`(${rows.length})`;
-  waitingRows.innerHTML=rows.map(x=>`
+  document.getElementById("waitingCount").textContent=`(${rows.length})`;
+  document.getElementById("waitingRows").innerHTML=rows.map(x=>`
     <tr>
       <td><b>${esc(x.customer_name||x.machine_name||"Chưa đặt tên")}</b></td>
       <td><span class="badge wait">Chờ kích hoạt</span></td>
@@ -175,8 +181,8 @@ function renderWaiting(){
     </tr>`).join("");
 }
 function renderUsers(){
-  userCount.textContent=`(${licenses.length})`;
-  userRows.innerHTML=licenses.map(l=>{
+  document.getElementById("userCount").textContent=`(${licenses.length})`;
+  document.getElementById("userRows").innerHTML=licenses.map(l=>{
     const [label,cls]=state(l);
     const action=l.is_active
       ? `<button class="red" onclick="revoke('${esc(l.license_key)}')">THU HỒI</button>`
@@ -194,27 +200,27 @@ function renderUsers(){
     </tr>`;
   }).join("");
 }
-function openActivate(hwid,name){selectedHwid=hwid;customer.value=name;activateModal.style.display="grid"}
-function closeActivate(){activateModal.style.display="none"}
+function openActivate(hwid,name){selectedHwid=hwid;document.getElementById("customer").value=name;document.getElementById("activateModal").style.display="grid"}
+function closeActivate(){document.getElementById("activateModal").style.display="none"}
 async function activate(){
   try{
     await req("/api/admin/create-license",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-      hardware_id:selectedHwid,customer_name:customer.value.trim(),days:Number(days.value||30)
+      hardware_id:selectedHwid,customer_name:document.getElementById("customer").value.trim(),days:Number(days.value||30)
     })});
     closeActivate();tab("users");loadAll();
   }catch(e){alert("Lỗi: "+e.message)}
 }
 function openExpiry(key,name,current){
-  selectedKey=key;expiryName.textContent=name||"-";
-  expiryDate.value=current?new Date(current).toISOString().slice(0,10):"";
-  expiryModal.style.display="grid";
+  selectedKey=key;document.getElementById("expiryName").textContent=name||"-";
+  document.getElementById("expiryDate").value=current?new Date(current).toISOString().slice(0,10):"";
+  document.getElementById("expiryModal").style.display="grid";
 }
-function closeExpiry(){expiryModal.style.display="none"}
+function closeExpiry(){document.getElementById("expiryModal").style.display="none"}
 async function saveExpiry(){
-  if(!expiryDate.value)return alert("Chọn ngày hết hạn.");
+  if(!document.getElementById("expiryDate").value)return alert("Chọn ngày hết hạn.");
   try{
     await req("/api/admin/set-expiry",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-      license_key:selectedKey,expires_at:expiryDate.value+"T23:59:59"
+      license_key:selectedKey,expires_at:document.getElementById("expiryDate").value+"T23:59:59"
     })});
     closeExpiry();loadAll();
   }catch(e){alert("Lỗi: "+e.message)}
@@ -240,9 +246,9 @@ async function syncEdit(){
     alert(x.message||"Đã đồng bộ");loadAll();
   }catch(e){alert("Lỗi: "+e.message)}
 }
-password.addEventListener("keydown",e=>{if(e.key==="Enter")loginFn()});
+document.getElementById("password").addEventListener("keydown",e=>{if(e.key==="Enter")loginFn()});
 session();
-setInterval(()=>{if(!app.classList.contains("hidden"))loadAll()},15000);
+setInterval(()=>{if(!document.getElementById("appPanel").classList.contains("hidden"))loadAll()},15000);
 </script>
 </body>
 </html>
