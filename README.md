@@ -1,3 +1,11 @@
+# T99 V8
+
+Dashboard thao tác rút gọn:
+- Kích hoạt
+- Đặt hạn
+- Thu hồi
+- Reset máy
+
 # T99 V7 — License Management Dashboard
 
 Web `https://updatet99.vercel.app` quản lý trực tiếp:

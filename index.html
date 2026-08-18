@@ -62,7 +62,7 @@ th{color:#6b7280;font-size:11px;text-transform:uppercase;white-space:nowrap}
     <div class="card kpi"><b id="kTotal">0</b><span>Tổng License</span></div>
     <div class="card kpi"><b id="kActive">0</b><span>Đang sử dụng</span></div>
     <div class="card kpi"><b id="kExpired">0</b><span>Hết hạn</span></div>
-    <div class="card kpi"><b id="kPending">0</b><span>Máy chờ cấp</span></div>
+    <div class="card kpi"><b id="kPending">0</b><span>Máy đang chờ kích hoạt</span></div>
   </div>
 
   <div class="card">
@@ -71,18 +71,18 @@ th{color:#6b7280;font-size:11px;text-transform:uppercase;white-space:nowrap}
         <b>Quản lý EDIT</b>
         <div class="muted" id="updateMeta" style="margin-top:5px">Đang kiểm tra...</div>
       </div>
-      <button onclick="syncEdit()">ĐỒNG BỘ EDIT TỪ SUPABASE</button>
+      <button onclick="syncEdit()">ĐỒNG BỘ EDIT</button>
     </div>
   </div>
 
   <div class="tabs">
-    <button id="tabLic" class="activeTab" onclick="showTab('licenses')">LICENSE</button>
-    <button id="tabDev" onclick="showTab('devices')">MÁY CHỜ CẤP</button>
+    <button id="tabLic" class="activeTab" onclick="showTab('licenses')">ĐÃ CẤP QUYỀN</button>
+    <button id="tabDev" onclick="showTab('devices')">CHỜ KÍCH HOẠT</button>
   </div>
 
   <div id="licensesPanel" class="card">
     <div class="toolbar">
-      <div><b>Danh sách License</b> <span id="licenseCount" class="muted"></span></div>
+      <div><b>Danh sách khách đã cấp quyền</b> <span id="licenseCount" class="muted"></span></div>
       <button class="secondary" onclick="loadAll()">↻ Làm mới</button>
     </div>
     <table>
@@ -92,11 +92,17 @@ th{color:#6b7280;font-size:11px;text-transform:uppercase;white-space:nowrap}
       </tr></thead>
       <tbody id="licenseRows"></tbody>
     </table>
+    <div class="muted" style="margin-top:10px;font-size:12px">
+      <b>Kích hoạt</b> = mở quyền ·
+      <b>Đặt hạn</b> = chọn ngày hết hạn ·
+      <b>Thu hồi</b> = khóa quyền ·
+      <b>Reset máy</b> = dùng khi khách đổi máy.
+    </div>
   </div>
 
   <div id="devicesPanel" class="card hidden">
     <div class="toolbar">
-      <div><b>Máy chờ cấp</b> <span id="deviceCount" class="muted"></span></div>
+      <div><b>Máy đang chờ kích hoạt</b> <span id="deviceCount" class="muted"></span></div>
       <button class="secondary" onclick="loadAll()">↻ Làm mới</button>
     </div>
     <table>
@@ -110,7 +116,7 @@ th{color:#6b7280;font-size:11px;text-transform:uppercase;white-space:nowrap}
 
 <div id="createModal" class="modalbg">
   <div class="modal">
-    <h2>Cấp License</h2>
+    <h2>Kích hoạt máy khách</h2>
     <div class="grid">
       <label>Tên khách</label><input id="customer" placeholder="Ví dụ: Nguyễn Văn A">
       <label>Số ngày</label><input id="days" type="number" value="30" min="1">
@@ -119,7 +125,7 @@ th{color:#6b7280;font-size:11px;text-transform:uppercase;white-space:nowrap}
     </div>
     <div class="footer-actions">
       <button class="secondary" onclick="closeCreate()">Hủy</button>
-      <button onclick="createLicense()">CẤP KEY</button>
+      <button onclick="createLicense()">KÍCH HOẠT</button>
     </div>
   </div>
 </div>
@@ -224,7 +230,7 @@ function renderLicenses(){
     const st=licenseState(l);
     const stateLabel=st==="active"?"Đang dùng":st==="expired"?"Hết hạn":"Đã khóa";
     const mainAction=st==="revoked"
-      ? `<button class="green" onclick="reactivate('${esc(l.license_key)}')">Mở lại</button>`
+      ? `<button class="green" onclick="reactivate('${esc(l.license_key)}')">Kích hoạt</button>`
       : `<button class="danger" onclick="revoke('${esc(l.license_key)}')">Thu hồi</button>`;
     return `<tr>
       <td><span class="badge ${st}">${stateLabel}</span></td>
@@ -240,7 +246,7 @@ function renderLicenses(){
         <button class="green" onclick="extendLic('${esc(l.license_key)}',90)">+90 ngày</button>
         <button class="secondary" onclick="openExpiry('${esc(l.license_key)}','${esc(l.expires_at||"")}')">Đặt hạn</button>
         ${mainAction}
-        <button class="amber" onclick="resetHwid('${esc(l.license_key)}')">Reset HWID</button>
+        <button class="amber" onclick="resetHwid('${esc(l.license_key)}')">Reset máy</button>
         <button class="secondary" onclick="copyText('${esc(l.license_key)}')">Copy Key</button>
         <button class="danger" onclick="deleteLic('${esc(l.license_key)}')">Xóa</button>
       </div></td>
@@ -257,7 +263,7 @@ function renderDevices(){
     <td>${esc(datefmt(d.first_seen_at))}</td>
     <td>${esc(datefmt(d.last_seen_at))}</td>
     <td><div class="actions">
-      <button onclick="openCreate('${esc(d.hardware_id)}','${esc(d.machine_name||"")}')">Cấp Key</button>
+      <button onclick="openCreate('${esc(d.hardware_id)}','${esc(d.machine_name||"")}')">Kích hoạt</button>
       <button class="danger" onclick="blockDevice('${esc(d.hardware_id)}')">Chặn</button>
     </div></td>
   </tr>`).join("");
