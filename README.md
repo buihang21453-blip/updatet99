@@ -1,3 +1,27 @@
+# T99 V7 — License Management Dashboard
+
+Web `https://updatet99.vercel.app` quản lý trực tiếp:
+
+- Xem toàn bộ License.
+- Tên khách / tên máy / HardwareID.
+- Ngày kích hoạt.
+- Ngày hết hạn.
+- Lần online gần nhất.
+- Gia hạn +30 ngày.
+- Gia hạn +90 ngày.
+- Đặt ngày hết hạn tùy ý.
+- Thu hồi License.
+- Mở lại License.
+- Reset HardwareID.
+- Copy Key.
+- Xóa License.
+- Xem máy đang chờ cấp.
+- Cấp Key trực tiếp theo HardwareID.
+- Đồng bộ EDIT từ Supabase.
+
+**Thu hồi** nên dùng khi chỉ muốn khóa khách tạm thời.
+**Xóa** là xóa vĩnh viễn License khỏi database.
+
 # T99 V6 — Sync EDIT từ Supabase + Client tối giản
 
 ## Web Admin
